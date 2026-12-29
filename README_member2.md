@@ -78,3 +78,45 @@ with BodyHandEngine() as engine:
 - 基线实验按 5 个坐姿高度和 5 个中性倾角组合得到 25 组仿真条件。每组先使用 30 帧中性姿态标定，再在同一批 160 帧上比较统一基线和个人基线。正常帧误报率的分母为该组正常帧数，总体准确率按全部评估帧计算。
 - 防抖实验以 30 Hz 生成 30 秒信号，包含三个真实事件、低频漂移、随机噪声和尖峰。误报次数按真实非活动区间内开始的告警计数。进入或退出延迟从真实状态变更时刻算到本区间首次匹配的采样点。漏掉的响应在 JSON 中记为 `null`，延迟均值使用已响应的事件。
 - 结果保存在 `outputs/experiments/`，包含 `summary.json`、`baseline_comparison.png`、`debounce_timeline.png` 和 `debounce_metrics.png`。结果对应固定随机种子的仿真输入。
+
+## 服务端联调扩展
+
+本分支整合早期分工中的 FastAPI、文档和评分模块，供现分工成员 3、4 评审。原有两个演示和语音分析器仍可单独运行。使用 Python 3.14，在项目根目录执行以下命令。仅运行服务时不需要启动两个独立演示。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+访问 http://127.0.0.1:8000/docs 调试 REST。服务只适合单机单进程。启动前如端口被占用可换 8001。默认关闭外部 AI。没有前端首页时根路径转至接口文档。
+
+### 模型和文件
+
+- 按[面部模型下载说明](README_member1.md#模型下载方式)和[姿态、手部模型说明](assets/models/README.md)把 face_landmarker.task、pose_landmarker_lite.task、hand_landmarker.task 放入 assets/models。可单独使用面部或体态引擎。均未安装时可从 [OpenCV 官方模型](https://github.com/opencv/opencv/blob/4.x/data/haarcascades/haarcascade_frontalface_default.xml) 下载原始 XML 放在同一目录，仅用于正脸框。均缺失时仍可录制与分析语音，视觉评分为空。请勿同时安装其他 OpenCV 发行包。
+- PDF 直接解析，不含 OCR。PPTX 需可执行的 LibreOffice soffice 或 Windows PowerPoint。只处理可信文件。设置环境变量 TEST_OFFICE=1 可启用真实 PPTX 转换测试，TEST_CASCADE_DIR 可指向含上述 XML 的目录。
+- data/ 存放页图、抓拍、无声 MP4、报告和明文 ai_settings.json。麦克风仅用于统计。启用 AI 后会向所配服务发送岗位及简历关键词、页文字片段或统计数据。不要提交本地数据。
+
+### 服务接口与输入输出
+
+1. POST /api/session/init 使用 multipart 表单。mode=interview 时传 interview_type（tech、hr 或 grad），可选 role、简历 PDF file 或每行一道的 questions。mode=presentation 时 file 必填，接受 PDF 或 PPTX。返回 session_id、segments 和 notice。每段含从零开始的 index、label、text、image_url 和 keywords。
+2. 同源连接 /ws/session/{id}，依次发送下列消息。校准后等待 ready 再开始。GET /api/video/feed?overlay=true 读取 MJPEG。推送包括[接口草案](docs/interfaces.md)的会话、回答、毫秒时间、face、body、audio，以及 phase、segment_index、warnings。切题按时间区间生成新 segment_id，返回原题会累计该题耗时。
+3. 汇报时 POST /api/session/{id}/qa 获取追加的追问段。POST /api/session/{id}/finish 返回 scores、segments、timeline、events、video_url，回放时使用事件 timestamp 秒数。GET /api/session/{id}/export?format=md 或 html 下载。会话索引仅在当前进程内有效。
+4. GET 或 POST /api/settings/ai 读取或保存 enabled、base_url、model、api_key，读取仅返回 has_key 标志。POST /api/settings/ai/test 使用完整参数进行真实连接测试。增强调用失败时退回本地题库或规则。
+
+```json
+{"action":"start_calibrate"}
+{"action":"start_session","target_duration":300}
+{"action":"switch_segment","segment_index":1}
+```
+
+### Python 调用入口
+
+| 函数 | 输入与返回 |
+| --- | --- |
+| backend.tracker.Tracker.process | BGR 帧和 calibrating 布尔值，返回 face、body、metrics、overlay。两套引擎共享递增时间戳，结束调用 close() |
+| core.audio.session_rhythm.Rhythm.feed | 16 kHz PCM 和采样率，返回是否新增长停顿。finish() 结算并重建分析器，stats() 同时返回本次回答与该题累计值 |
+| core.documents.parser.parse | 输入文件 Path、输出目录 Path、resume 标志，返回逐页文本列表，非简历模式写 PNG |
+| core.scoring.advisor.advise | 配置、任务名和上下文字典，返回文本列表与可选降级提示 |
+| core.scoring.evaluator.scores | 输入 Stats.row 生成的分段字典列表，输出注视、姿态、放松、发声、时间五项参考分，缺测项为 null。发声比例仅反映能量，不能衡量回答质量 |

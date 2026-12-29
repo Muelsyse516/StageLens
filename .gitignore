@@ -32,3 +32,6 @@ sessions/
 *.log
 *.sqlite*
 *.db
+
+data/
+assets/models/*.xml

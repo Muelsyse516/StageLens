@@ -1,6 +1,19 @@
-# StageLens（演练智镜）模拟面试
+# StageLens（演练智镜）
 
-目前可独立测试成员 2 的体态、手势、语音节奏和防抖模块。其他成员的代码合入后，再通过统一网页查看逐题反馈。当前没有 Web 启动入口。
+基于 Python 和 MediaPipe 的模拟面试项目，帮助练习者回看每道题的体态、手势和语音表现。
+
+**当前进度**　`main` 可运行体态、手势、语音节奏和防抖演示。网页面试和逐题复盘尚未接入。
+
+[组员提交指南](CONTRIBUTING.md) · [接口约定](docs/interfaces.md) · [模型下载](assets/models/README.md) · [指标与实验](README_member2.md)
+
+## 项目目录
+
+| 目录 | 内容 |
+| --- | --- |
+| `core/vision`、`core/audio` | 视觉分析、滤波和语音节奏 |
+| `tests` | 单元测试与仿真实验 |
+| `backend`、`frontend` | 预留给服务和网页 |
+| `core/documents`、`core/scoring` | 预留给文档解析与评分 |
 
 ## 在 Windows 上运行
 
@@ -24,4 +37,4 @@ Invoke-Item .\outputs\experiments
 
 ## 加入开发
 
-请先看[组员操作指南](CONTRIBUTING.md)和[接口约定草案](docs/interfaces.md)。成员 2 的完整字段及实验设计见[模块说明](README_member2.md)。
+团队共用 `main`。有写入权限的组员先同步，再提交自己负责的文件。首次加入或从旧分支迁移时，请看[组员提交指南](CONTRIBUTING.md)。

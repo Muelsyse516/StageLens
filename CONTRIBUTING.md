@@ -45,7 +45,7 @@ git pull --ff-only origin main
 按 [README](README.md) 配好环境。以下用成员 2 的两个文件举例，请替换成你实际修改的文件和提交说明。
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pytest -q tests
 git status --short
 git add core/audio/rhythm.py tests/test_body_smoother.py
 git diff --cached --stat

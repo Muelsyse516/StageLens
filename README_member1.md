@@ -119,7 +119,7 @@ with FaceEngine() as face_engine, BodyHandEngine() as body_engine:
 <script>
   const hud = new CalibrationHUD({
     container: document.getElementById("video-preview-container"),
-    onRequestStart: () => fetch("/api/session/calibrate", { method: "POST" }),
+    onRequestStart: () => ws.send(JSON.stringify({action: "start_calibrate"})),
     onComplete: (baseline) => console.log("个人基线已生效:", baseline),
   });
 

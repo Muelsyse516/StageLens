@@ -66,6 +66,7 @@ def test_settings(client, monkeypatch):
         raise TimeoutError
 
     monkeypatch.setattr(advisor, "OpenAIAdvisor", fail)
+    monkeypatch.setattr(settings, "OpenAIAdvisor", fail)
     r = client.post("/api/session/init", data={"mode": "interview"}).json()
     assert r["notice"] and r["segments"]
     assert not client.post(url + "/test", json={"api_key": "secret"}).json()["ok"]
@@ -154,10 +155,10 @@ def test_disconnect(client, monkeypatch):
 )
 def test_pptx(tmp_path):
     ppt = Presentation()
-    ppt.slides.add_slide(ppt.slide_layouts[0]).shapes.title.text = "StageCoach"
+    ppt.slides.add_slide(ppt.slide_layouts[0]).shapes.title.text = "StageLens"
     src = tmp_path / "input.pptx"
     ppt.save(str(src))
-    assert "StageCoach" in parse(src, tmp_path)[0]
+    assert "StageLens" in parse(src, tmp_path)[0]
     assert (tmp_path / "0.png").exists()
 
 
@@ -209,6 +210,31 @@ def test_segment_audio_and_missing_posture(tmp_path):
     s.observe({"person_detected": True, "metrics": {"posture_tilt_deg": None}}, None)
     assert s.stats[1].row(s.segments[1], 30)["upright"] is None
     assert s.stats[0].audio.count == 1
+    row = s.stats[0].row(s.segments[0], 30)
+    assert row["long_pause_count"] == 1
+    assert row["speech_ratio"] == row["voice_ratio"] > 0
+
+
+def test_wait_for_calibration_result(tmp_path, monkeypatch):
+    from backend.schemas import Command, Segment
+    from backend.ws_manager import Session
+
+    s = Session(tmp_path, "interview", [Segment(index=0, label="Q1", text="A")])
+    s.thread = object()  # 不启动采集线程
+    now = 0
+    monkeypatch.setattr("backend.ws_manager.monotonic", lambda: now)
+    s.command(Command(action="start_calibrate"))
+    now = 3.5
+    assert s.state()["phase"] == "calibrating"
+    with pytest.raises(ValueError):
+        s.command(Command(action="start_session"))
+    s.observe({"calibration": {"status": "completed", "valid_samples": 25}}, None)
+    assert s.state()["phase"] == "ready"
+    assert s.state()["calibration"]["valid_samples"] == 25
+    s.command(Command(action="start_calibrate"))
+    now = 15
+    assert s.state()["calibration"]["status"] == "failed"
+    assert s.state()["phase"] == "ready"
 
 
 def test_shared_frame_and_missing_landmarks(monkeypatch):

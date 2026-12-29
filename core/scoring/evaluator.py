@@ -50,6 +50,9 @@ class Stats:
             tips.append(f"长停顿{self.audio.count}次，提前练习过渡句。")
         if ratio("tension") is not None and ratio("tension") > 0.6:
             tips.append("开口前放松肩膀并缓慢呼气。")
+        audio = self.audio.stats()
+        # 结算后分析器已重置，报告中的两个字段应显示整题累计值。
+        audio.update(speech_ratio=audio["voice_ratio"], long_pause_count=audio["long_pauses"])
         return dict(
             label=segment.label,
             duration=d,
@@ -60,7 +63,7 @@ class Stats:
             tension=ratio("tension"),
             upright=ratio("upright"),
             touches=self.touches if f["touch_n"] else None,
-            **self.audio.stats(),
+            **audio,
             advice=f"{segment.label} 用时{d}秒。"
             + ("".join(tips) or "下次尝试用一句话总结本段重点。"),
         )

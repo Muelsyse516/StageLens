@@ -68,6 +68,7 @@ class Session:
         self.qa = []
         self.clients = 0
         self.monitor = Rhythm()
+        self.calibration = None
         self.pending_snapshot = None
 
     def elapsed(self):
@@ -98,9 +99,13 @@ class Session:
                 return
             if self.phase == "running":
                 raise ValueError("正在排练")
+            if self.phase == "calibrating":
+                raise ValueError("请等待校准结束")
             if c.action == "start_calibrate":
                 self.phase = "calibrating"
-                self.until = monotonic() + 3
+                self.calibration = {"status": "collecting", "progress": 0}
+                # 模型最多采样六秒。额外留出设备启动时间，避免设备离线时一直等待。
+                self.until = monotonic() + 10
             else:
                 self.started = monotonic()
                 self.phase = "running"
@@ -110,10 +115,15 @@ class Session:
                 self.thread = Thread(target=self.capture, daemon=True)
                 self.thread.start()
 
+    def fail_calibration(self):
+        message = "面部校准不可用，请检查摄像头和面部模型"
+        self.calibration = {"status": "failed", "message": message, "progress": 0}
+        self.phase = "ready"
+
     def state(self):
         with self.lock:
             if self.phase == "calibrating" and monotonic() >= self.until:
-                self.phase = "ready"
+                self.fail_calibration()
             return {
                 "session_id": self.id,
                 "segment_id": f"s{len(self.timeline)}",
@@ -122,6 +132,7 @@ class Session:
                 "body": getattr(self, "body", None),
                 "mode": self.mode,
                 "phase": self.phase,
+                "calibration": self.calibration,
                 "timestamp": round(self.elapsed(), 3),
                 "segment_index": self.index,
                 "person_detected": self.person,
@@ -168,6 +179,11 @@ class Session:
         self.face, self.body = result.get("face"), result.get("body")
         self.person = result.get("person_detected", False)
         self.metrics = m = result.get("metrics", {})
+        if self.phase == "calibrating" and result.get("calibration"):
+            self.calibration = result["calibration"]
+            if self.calibration["status"] in ("completed", "failed"):
+                self.phase = "ready"
+            return
         if self.phase != "running":
             return
         flags = set()
@@ -252,20 +268,31 @@ class Session:
                     )
                     self.events[snapshot]["image_url"] = f"/media/{self.id}/{name}"
                 overlay = frame
+                calibrating = self.phase == "calibrating"
                 if tracker:
                     try:
                         result = tracker.process(
-                            frame.copy(), calibrating=self.phase == "calibrating"
+                            frame.copy(), calibrating=calibrating
                         )
                         overlay = result.get("overlay", frame)
                         with self.lock:
-                            self.observe(result, frame)
+                            if calibrating == (self.phase == "calibrating"):
+                                if calibrating and not result.get("calibration"):
+                                    self.fail_calibration()
+                                else:
+                                    self.observe(result, frame)
                     except Exception as exc:  # noqa: BLE001 - isolate optional provider failures
                         logging.getLogger(__name__).warning(
                             "组件调用失败 %s", type(exc).__name__
                         )
                         self.warnings.add("视觉输出异常")
+                        if hasattr(tracker, "close"):
+                            tracker.close()
                         tracker = None
+                if not tracker and calibrating:
+                    with self.lock:
+                        if self.phase == "calibrating":
+                            self.fail_calibration()
                 self.preview = cv2.imencode(".jpg", frame)[1].tobytes()
                 self.overlay = (
                     self.preview

@@ -2,7 +2,7 @@
 
 基于 Python 和 MediaPipe 的模拟面试项目，帮助练习者回看每道题的体态、手势和语音表现。
 
-**当前进度**　`main` 提供面部校准与体态手势两套独立演示，支持视线分析、语音节奏和防抖。网页面试和逐题复盘尚未接入。
+**当前进度**　支持面部与体态独立演示、后端面试和汇报会话、文档解析、逐题评分与报告导出。网页面试首页尚未接入，启动服务后默认打开接口文档。
 
 [组员提交指南](CONTRIBUTING.md) · [接口约定](docs/interfaces.md) · [面部与校准](README_member1.md) · [体态与语音](README_member2.md)
 
@@ -12,8 +12,8 @@
 | --- | --- |
 | `core/vision`、`core/audio` | 视觉分析、滤波和语音节奏 |
 | `tests` | 单元测试与仿真实验 |
-| `backend`、`frontend` | 预留给服务和网页 |
-| `core/documents`、`core/scoring` | 预留给文档解析与评分 |
+| `backend`、`frontend` | FastAPI 服务、视频流和前端校准提示组件 |
+| `core/documents`、`core/scoring` | 文档解析、题库、评分与训练建议 |
 
 ## 在 Windows 上运行
 
@@ -22,13 +22,23 @@
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pytest -q tests
 .\.venv\Scripts\python.exe demo_member1.py --selftest
 .\.venv\Scripts\python.exe tests/bench_experiment.py
 Invoke-Item .\outputs\experiments
 ```
 
 以上测试和图表使用合成数据，无需摄像头。实时演示请一次运行一个，按 Q 退出后再切换。
+
+### 本地后端
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.app:app --host 127.0.0.1 --port 8000
+```
+
+访问 [接口文档](http://127.0.0.1:8000/docs)，在 `POST /api/session/init` 中选择 `interview` 并执行即可查看题目。实时演练需要连接 WebSocket，详见[联调说明](README_member2.md#服务端联调扩展)。按 Ctrl+C 停止服务。
+
+默认使用本地题库。录像、报告及启用外部 AI 后保存的明文密钥位于已忽略的 `data/`，请勿上传或分享该目录。
 
 ### 面部校准与视线分析
 

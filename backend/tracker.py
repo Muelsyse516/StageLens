@@ -41,11 +41,11 @@ class Tracker:
     def process(self, frame, *, calibrating=False):
         self.last = max(self.last + 1, int((monotonic() - self.start) * 1000))
         t = self.last / 1000
-        if calibrating and not self.collecting:
+        if calibrating and not self.collecting and self.face:
             self.cal.start(t)
             self.gaze.reset()
             self.smoother.reset()
-        self.collecting = calibrating
+        self.collecting = calibrating and self.face is not None
         aspect = frame.shape[1] / frame.shape[0]
         overlay = frame
         face = body = None
@@ -67,10 +67,15 @@ class Tracker:
                 baseline_shoulder_y=getattr(self.cal.baseline, "shoulder_y", None),
             )
             overlay = draw_overlay(overlay, result)
-        if face and self.cal.status == "collecting":
-            self.cal.update(
+        progress = None
+        if face and calibrating:
+            progress = self.cal.update(
                 face, timestamp_s=t, shoulder_y=body.shoulder_y if body else None
             )
+            if progress.status != "collecting":
+                self.collecting = False
+                self.gaze.reset()
+                self.smoother.reset()
         metrics = asdict(body) if body else {}
         if face and face.face_detected and not face.occluded:
             metrics.update(
@@ -89,6 +94,7 @@ class Tracker:
                 (face and face.face_detected) or (body and body.shoulder_y is not None)
             ),
             "face": face.to_payload() if face else None,
+            "calibration": progress.to_dict() if progress else None,
             "body": asdict(body) if body else None,
             "metrics": metrics,
             "overlay": overlay,

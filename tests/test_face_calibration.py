@@ -353,6 +353,32 @@ class HeadPoseAndGazeTests(unittest.TestCase):
         self.assertTrue(triggered)
 
 
+class CameraDemoTests(unittest.TestCase):
+    def test_failed_recalibration_discards_previous_baseline(self) -> None:
+        from demo_member1 import run_camera_demo
+
+        points = _synthetic_face_landmarks()
+        frames = [FaceFrame(t, points, transformation_matrix=_rotation_matrix_4x4())
+                  for t in range(0, 3251, 250)]
+        # 第一次校准成功后再次启动，离席超过六秒，再回到镜头前。
+        frames.extend([FaceFrame(9500), FaceFrame(9750, points)])
+        with (
+            patch("demo_member1.FaceEngine") as engine,
+            patch.dict("sys.modules", {"cv2": MagicMock()}),
+            patch("demo_member1.draw_face_overlay"),
+            patch("builtins.print"),
+        ):
+            import cv2
+            engine.return_value.__enter__.return_value.detect.side_effect = frames
+            cv2.VideoCapture.return_value.read.return_value = (True, np.zeros((80, 80, 3), dtype=np.uint8))
+            cv2.getWindowProperty.return_value = 1
+            cv2.waitKey.side_effect = [ord("c")] + [-1] * 12 + [ord("c"), -1, ord("q")]
+            self.assertEqual(run_camera_demo(0, Path("."), 3.0), 0)
+            titles = [c.args[1] for c in cv2.putText.call_args_list if c.args[1].startswith("Q/Esc")]
+            self.assertTrue(any("[CALIBRATED]" in title for title in titles))
+            self.assertNotIn("[CALIBRATED]", titles[-1])
+
+
 class FrontendHudLogicTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "未安装 Node.js，跳过前端 JS 纯函数校验")
     def test_calibration_hud_js_pure_state_derivation(self) -> None:

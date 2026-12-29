@@ -2,9 +2,9 @@
 
 基于 Python 和 MediaPipe 的模拟面试项目，帮助练习者回看每道题的体态、手势和语音表现。
 
-**当前进度**　`main` 可运行体态、手势、语音节奏和防抖演示。网页面试和逐题复盘尚未接入。
+**当前进度**　`main` 提供面部校准与体态手势两套独立演示，支持视线分析、语音节奏和防抖。网页面试和逐题复盘尚未接入。
 
-[组员提交指南](CONTRIBUTING.md) · [接口约定](docs/interfaces.md) · [模型下载](assets/models/README.md) · [指标与实验](README_member2.md)
+[组员提交指南](CONTRIBUTING.md) · [接口约定](docs/interfaces.md) · [面部与校准](README_member1.md) · [体态与语音](README_member2.md)
 
 ## 项目目录
 
@@ -23,11 +23,24 @@
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe demo_member1.py --selftest
 .\.venv\Scripts\python.exe tests/bench_experiment.py
 Invoke-Item .\outputs\experiments
 ```
 
-以上测试和图表使用合成数据，无需摄像头。若要体验实时检测，按[模型说明](assets/models/README.md)准备两个模型，再执行
+以上测试和图表使用合成数据，无需摄像头。实时演示请一次运行一个，按 Q 退出后再切换。
+
+### 面部校准与视线分析
+
+按[面部模型说明](README_member1.md#模型下载方式)准备 `face_landmarker.task`，运行下方命令后按 C 平视镜头 3 秒。校准失败可按 C 重试，按 R 重置。
+
+```powershell
+.\.venv\Scripts\python.exe demo_member1.py --camera 0
+```
+
+### 体态、手势与语音
+
+按[模型说明](assets/models/README.md)准备姿态和手部模型，再执行
 
 ```powershell
 .\.venv\Scripts\python.exe demo_member2.py --camera 0 --audio

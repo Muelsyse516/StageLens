@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 from core.vision.body_hand_engine import Landmark, MissingModelError
-from core.vision.calibrator import FaceBaseline, PersonalBaselineCalibrator
+from core.vision.calibrator import PersonalBaselineCalibrator
 from core.vision.face_engine import FaceEngine, draw_face_overlay
 from core.vision.gaze_expression import GazeExpressionAnalyzer, create_face_smoother
 
@@ -128,7 +128,6 @@ def run_camera_demo(camera_index: int, model_dir: Path, cal_duration: float) -> 
     analyzer = GazeExpressionAnalyzer()
     calibrator = PersonalBaselineCalibrator(duration_sec=cal_duration)
     smoother = create_face_smoother()
-    baseline: FaceBaseline | None = None
 
     with ExitStack() as stack:
         try:
@@ -161,9 +160,11 @@ def run_camera_demo(camera_index: int, model_dir: Path, cal_duration: float) -> 
             if calibrator.status == "collecting":
                 raw_metrics = analyzer.update(result, aspect_ratio=width / height)
                 progress = calibrator.update(raw_metrics, timestamp_s=t_sec)
+                if progress.status != "collecting":
+                    analyzer.reset()
+                    smoother.reset()
                 if progress.status == "completed" and progress.baseline is not None:
                     baseline = progress.baseline
-                    smoother.reset()
                     print(
                         f"个人基线校准完成：pitch={baseline.pitch_deg:+.1f} deg, "
                         f"yaw={baseline.yaw_deg:+.1f} deg ({baseline.sample_count} 帧)"
@@ -174,14 +175,16 @@ def run_camera_demo(camera_index: int, model_dir: Path, cal_duration: float) -> 
                 metrics = analyzer.update(
                     result,
                     aspect_ratio=width / height,
-                    baseline=baseline,
+                    baseline=calibrator.baseline,
                     smoother=smoother,
                 )
 
             overlay = draw_face_overlay(frame, result)
-            status_tag = "CALIBRATED" if baseline is not None else "DEFAULT"
+            status_tag = "CALIBRATED" if calibrator.baseline is not None else "DEFAULT"
             if calibrator.status == "collecting":
                 status_tag = f"CALIBRATING {progress.remaining_sec:.1f}s ({progress.hint})"
+            elif calibrator.status == "failed":
+                status_tag = "FAILED - press C to retry"
 
             lines = [
                 f"Q/Esc quit   C start 3s calibration   R reset   [{status_tag}]",
@@ -207,7 +210,7 @@ def run_camera_demo(camera_index: int, model_dir: Path, cal_duration: float) -> 
                 print("开始 3 秒个人基线校准，请平视摄像头保持自然坐姿…")
             if key in (ord("r"), ord("R")):
                 calibrator.reset()
-                baseline = None
+                analyzer.reset()
                 smoother.reset()
                 print("已重置个人基线。")
 

@@ -7,7 +7,7 @@
 在项目根目录打开 PowerShell。单元测试与 `--selftest` 全部使用合成关键点与旋转矩阵，**无需摄像头、无需下载模型文件**即可直接验证：
 
 ```powershell
-python -m pip install -r requirements_member1.txt
+python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python demo_member1.py --selftest
 ```
@@ -59,6 +59,7 @@ face_analyzer = GazeExpressionAnalyzer()
 face_smoother = create_face_smoother()
 calibrator = PersonalBaselineCalibrator(duration_sec=3.0)
 body_analyzer = GesturePostureAnalyzer()
+calibrator.start()  # 收到校准请求时调用，第一帧作为计时起点
 
 with FaceEngine() as face_engine, BodyHandEngine() as body_engine:
     # frame 为当前 BGR 帧，timestamp_ms 严格递增
@@ -85,6 +86,9 @@ with FaceEngine() as face_engine, BodyHandEngine() as body_engine:
             timestamp_s=timestamp_ms / 1000.0,
             shoulder_y=body_metrics.shoulder_y,
         )
+        if cal_progress.status != "collecting":
+            face_analyzer.reset()
+            face_smoother.reset()
 ```
 
 ### 2. WebSocket `face` 字段约定（供成员 3 推送、成员 4 按题/按页聚合）

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StageLens · 演练智镜</title>
+<link rel="stylesheet" href="/studio/css/studio.css">
+<script defer src="/studio/js/calibration_hud.js"></script>
+<script defer src="/studio/js/stage.js"></script>
+</head>
+<body>
+<header><div class="wrap nav">
+<a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#315df4"/><path d="M9 16v-4q0-3 3-3h4m8 0h4q3 0 3 3v4m0 8v4q0 3-3 3h-4m-8 0h-4q-3 0-3-3v-4" fill="none" stroke="white" stroke-width="2.5"/><circle cx="20" cy="20" r="6" fill="#fff"/></svg>StageLens <small>演练智镜</small></a>
+<nav><a class="active" href="/">演练台</a><a href="/documents">文档与题库</a><a href="/week3">录像复盘</a></nav>
+<span class="local"><i></i> 本地运行</span>
+</div></header>
+<main class="wrap">
+<section id="setup">
+<div class="intro"><div><h1>开始一次演练</h1><p>选择练习场景，结束后回看每一段的表现。</p></div>
+<a class="quiet" href="/week2">采样评分工具 ↗</a></div>
+<div class="columns">
+<form id="form" class="panel">
+<div class="switch">
+<label><input type="radio" name="mode" value="interview" checked><span><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.5"/><path d="M2 21v-2a6 6 0 0112 0v2m1-17h5q2 0 2 2v5q0 2-2 2h-2l-2 2v-2"/></svg>模拟面试</span></label>
+<label><input type="radio" name="mode" value="presentation"><span><svg viewBox="0 0 24 24"><path d="M2 4h20M4 4v12h16V4M12 16v5m-4 0h8M8 12l3-3 2 2 3-3"/></svg>汇报答辩</span></label>
+</div>
+<fieldset id="interview">
+<legend>面试类型</legend>
+<div class="types">
+<label><input type="radio" name="interview_type" value="tech" checked><span><b>&lt;/&gt;</b>技术面</span></label>
+<label><input type="radio" name="interview_type" value="hr"><span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0114 0m0-17q6 4 0 8m2 3q4 1 4 6"/></svg>HR 面</span></label>
+<label><input type="radio" name="interview_type" value="grad"><span><svg viewBox="0 0 24 24"><path d="M1 9l11-5 11 5-11 5zM5 11v6q7 5 14 0v-6m3-1v7"/></svg>保研复试</span></label>
+</div>
+<label class="label" for="role">目标岗位或专业 <small>选填</small></label>
+<input id="role" name="role" maxlength="100" placeholder="例如 Python 后端开发工程师">
+</fieldset>
+<div class="row">
+<div><label class="label" for="duration">目标时长</label>
+<select id="duration"><option value="180">3 分钟</option><option value="300" selected>5 分钟</option><option value="600">10 分钟</option><option value="900">15 分钟</option><option value="1800">30 分钟</option></select></div>
+<div><label class="label" id="fileLabel" for="file">个人简历 <small>选填</small></label>
+<label class="upload"><input id="file" type="file" accept=".pdf"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5"/></svg><span id="filename">上传 PDF</span></label>
+<button class="link" id="clearFile" type="button" hidden>移除文件</button></div>
+</div>
+<details id="custom"><summary>自定义题单 <small>默认使用本地题库</small></summary>
+<textarea rows="4" name="questions" maxlength="5000" aria-label="自定义题单" placeholder="每行一道，最多 50 道。填写后优先使用你的题单。"></textarea></details>
+<p id="pptNote" hidden>上传不超过 30 MB 的课件，按页演练，汇报后可生成评委追问。</p>
+<button class="primary wide" id="prepare">进入演练台 <span>→</span></button>
+<p class="foot">进入后可校准设备。正式开始后保存无声录像，麦克风仅用于统计。</p>
+<p id="error" role="alert"></p>
+</form>
+<aside>
+<article class="sample">
+<div class="eyebrow"><i></i> 演练预览</div>
+<h2>五维表现分析</h2>
+<p>从视线到语音，看见练习变化。</p>
+<svg viewBox="0 0 360 220" class="radar" aria-label="五维评分示意图">
+<defs><linearGradient id="fill" x1="0" x2=".8" y2="1"><stop stop-color="#58e8da" stop-opacity=".65"/><stop offset="1" stop-color="#3266ff" stop-opacity=".55"/></linearGradient><polygon id="poly" points="0,-83 79,-26 49,67 -49,67 -79,-26"/></defs>
+<g transform="translate(180 111)" stroke="#86a5de" stroke-opacity=".43" fill="none"><use href="#poly"/><use href="#poly" transform="scale(.75)"/><use href="#poly" transform="scale(.5)"/><use href="#poly" transform="scale(.25)"/><path d="M0-83V0L79-26M49 67L0 0L-49 67M-79-26L0 0"/></g>
+<path d="M180 40L236 93L225 172L149 154L112 89Z" fill="url(#fill)" stroke="#6be8e3" stroke-width="2"/>
+<g fill="white" stroke="#63ded8" stroke-width="2"><circle cx="180" cy="40" r="4"/><circle cx="236" cy="93" r="4"/><circle cx="225" cy="172" r="4"/><circle cx="149" cy="154" r="4"/><circle cx="112" cy="89" r="4"/></g>
+<g text-anchor="middle" fill="#e1ecff" font-size="13"><text x="180" y="15">视线交流</text><text x="303" y="88">表情自然</text><text x="247" y="202">体态稳定</text><text x="110" y="202">小动作控制</text><text x="56" y="88">语音节奏</text></g>
+</svg>
+<a href="/week3?demo=1">查看示例报告 <span>↗</span></a>
+</article>
+<section class="panel history"><h3>最近练习</h3><div id="recent"></div></section>
+</aside>
+</div>
+</section>
+<section hidden id="stage">
+<div class="intro"><div><h1 id="heading">准备演练</h1><p id="phase" role="status">正在连接本地服务…</p></div><strong id="clock">00:00</strong></div>
+<div class="columns live">
+<div>
+<div class="camera" id="camera"><span id="cover">点击校准或开始演练后显示画面</span><img id="feed" hidden alt="本机摄像头画面"></div>
+<div class="panel signals"><div>麦克风<meter id="mic" min="0" max=".14" value="0"></meter></div><div>肩部倾角<strong id="tilt">—</strong></div><div>长停顿<strong id="pause">—</strong></div></div>
+<p id="warning" role="status"></p></div>
+<section class="panel prompt">
+<div id="counter"></div><progress id="progress" max="1" value="1"></progress>
+<img id="slide" hidden alt="当前课件页"><h2 id="question"></h2>
+<div id="actions">
+<button id="calibrate" disabled>校准摄像头</button>
+<button class="primary" id="start" disabled>开始演练</button>
+<button id="cancel" class="link">返回设置</button>
+</div>
+<div id="running" hidden>
+<div class="row"><button id="prev">上一题</button><button id="next" class="primary">下一题</button></div>
+<button hidden id="qa">生成答辩追问</button>
+<button id="finish">结束并查看复盘</button>
+</div>
+<p id="stageError" role="alert"></p>
+</section></div>
+</section>
+</main></body></html>

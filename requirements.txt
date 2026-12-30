@@ -1,2 +1,9 @@
 -r requirements_member1.txt
 -r requirements_member2.txt
+av==16.1.0
+silero-vad-lite==0.4.0
+onnxruntime>=1.23.2
+kaldi-native-fbank==1.24.0
+sherpa-onnx==2.0.4
+Pillow>=10.3
+httpx2>=2.14.0

@@ -17,8 +17,8 @@ from PIL import Image
 from lxml.etree import XMLSyntaxError
 from pptx import Presentation
 from pptx.exc import PackageNotFoundError
-from core.documents.resume_profile import DOMAIN_TERMS, ResumeProfile, parse_profile
-from core.documents.ocr import (
+from member4.core.documents.resume_profile import DOMAIN_TERMS, ResumeProfile, parse_profile
+from member4.core.documents.ocr import (
     DocumentParseError, IMAGE_SUFFIXES, MAX_EDGE, MAX_PAGES, PageInfo, read_images, read_page,
 )
 

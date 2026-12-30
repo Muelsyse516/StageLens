@@ -8,14 +8,14 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from core.audio.video_voice import RATE, read_track, speech_mask
+from member4.core.audio.video_voice import RATE, read_track, speech_mask
 
-from core.audio.prosody import measure_voice
-from core.scoring.recording import Frame, AudioFrame
-from core.scoring.content import split_video
-from core.vision.recording_pose import RecordingPose, Motion
+from member4.core.audio.prosody import measure_voice
+from member4.core.scoring.recording import Frame, AudioFrame
+from member4.core.scoring.content import split_video
+from member4.core.vision.recording_pose import RecordingPose, Motion
 
-from core.vision.video_face import create_detector, measure, confirm_contact, smooth_contacts, calibrate_gaze
+from member4.core.vision.video_face import create_detector, measure, confirm_contact, smooth_contacts, calibrate_gaze
 
 MAX_SECONDS = 1800
 
@@ -44,7 +44,7 @@ def analyze_voice(path, seconds):
         return None,None,[],None
     mask = speech_mask(np.nan_to_num(track))
     try:
-        from core.audio.transcript import transcribe
+        from member4.core.audio.transcript import transcribe
         return track,mask,transcribe(track,mask),None
     except Exception as exc:
         import logging
@@ -155,8 +155,8 @@ def analyze_recording(path, progress=lambda *_: None, detector_factory=Recording
             frames = [f for f in frames if f.timestamp_ms < last_end*1000]
         if not np.isfinite(track[:round(last_end*RATE)]).all():
             notes.append("音轨有缺口，缺失时段不计作停顿。")
-    from core.vision.projection import transitions
-    from core.scoring.lecture import special_segments
+    from member4.core.vision.projection import transitions
+    from member4.core.scoring.lecture import special_segments
     cuts = transitions(previews)
     try:
         special = special_segments(track, lines, last_end, cuts)
@@ -171,7 +171,7 @@ def analyze_recording(path, progress=lambda *_: None, detector_factory=Recording
         if any(s.get("speaker_turns") for s in segments):
             notes.append("已按声音区分陈述、指导或答辩提问，请核对角色。")
     elif lines and track is not None:
-        from core.audio.speakers import assign_roles
+        from member4.core.audio.speakers import assign_roles
         try:
             separated = assign_roles(track, lines, segments)
         except (ImportError, OSError, ValueError, RuntimeError):
@@ -182,7 +182,7 @@ def analyze_recording(path, progress=lambda *_: None, detector_factory=Recording
     for frame in frames:
         frame.segment_id = segments[bisect_right(starts,frame.timestamp_ms/1000)-1]["id"]
     smooth_contacts(frames)
-    from core.audio.lip_sync import annotate
+    from member4.core.audio.lip_sync import annotate
     annotate(segments, frames, anchors, track, mask)
     calibrate_gaze(frames,anchors)
     summaries = attach_audio(frames, segments, track, mask)

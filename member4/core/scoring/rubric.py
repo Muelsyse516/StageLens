@@ -4,7 +4,7 @@ from math import fsum
 
 import numpy as np
 
-from core.scoring.content import _terms
+from member4.core.scoring.content import _terms
 
 WEIGHTS = {
     "interview": dict(gaze=25, expression=15, posture=15, movement=15, speech=30),

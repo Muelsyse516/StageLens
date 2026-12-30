@@ -6,16 +6,19 @@ from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
 
-from core.scoring.recording import Body
+from member4.core.scoring.recording import Body
 
 
 class RecordingPose:
     def __enter__(self):
         import mediapipe as mp
         vision = mp.tasks.vision
-        root = Path(__file__).resolve().parents[2]/"models"
+        root = Path(__file__).resolve().parents[3] / "assets/models"
         def options(name):
-            return dict(base_options=mp.tasks.BaseOptions(model_asset_buffer=(root/name).read_bytes()),
+            task = root / name
+            if not task.exists():
+                task = Path(__file__).resolve().parents[2] / "models" / name
+            return dict(base_options=mp.tasks.BaseOptions(model_asset_buffer=task.read_bytes()),
                         running_mode=vision.RunningMode.VIDEO)
         with ExitStack() as stack:
             self.pose = stack.enter_context(vision.PoseLandmarker.create_from_options(

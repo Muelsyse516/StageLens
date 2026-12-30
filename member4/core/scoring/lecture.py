@@ -3,7 +3,7 @@ import re
 
 import numpy as np
 
-from core.audio.speakers import embeddings, speaker_groups
+from member4.core.audio.speakers import embeddings, speaker_groups
 
 
 def critique_features(text):

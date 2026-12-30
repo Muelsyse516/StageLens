@@ -7,13 +7,13 @@ from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.routes.settings import router
-from backend.routes.video import router as video_router
-from backend.routes.documents import router as documents_router
-from backend.routes.review import practice_router, router as formal_report_router
-from backend.routes.week1_preview import router as preview_router
-from backend.routes.week2_preview import router as scoring_router
-from backend.routes.week3_preview import router as report_router
+from member4.backend.routes.settings import router
+from member4.backend.routes.video import router as video_router
+from member4.backend.routes.documents import router as documents_router
+from member4.backend.routes.review import practice_router, router as formal_report_router
+from member4.backend.routes.week1_preview import router as preview_router
+from member4.backend.routes.week2_preview import router as scoring_router
+from member4.backend.routes.week3_preview import router as report_router
 
 
 _FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
@@ -24,6 +24,7 @@ app.state.report_export_images = {
     for name in ("demo-slide-1.png", "demo-slide-2.png", "demo-frame.png")
 }
 app.include_router(router)
+app.include_router(router, prefix="/review", include_in_schema=False)
 app.include_router(video_router)
 app.include_router(preview_router)
 app.include_router(scoring_router)
@@ -39,6 +40,7 @@ app.mount("/review-assets", StaticFiles(directory=_FRONTEND / "member4_week3"), 
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/documents", include_in_schema=False)
 def home():
     return FileResponse(_FRONTEND / "member4_week1" / "index.html")
 

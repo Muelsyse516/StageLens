@@ -11,11 +11,11 @@ from openai import APIConnectionError, APITimeoutError
 import pymupdf
 import pytest
 
-from backend.member4_week1 import app
-from backend.routes import documents, review as review_routes
-from backend.routes.settings import AISettings, AISettingsFileError
-from core.scoring import advisor
-from core.scoring.evaluator import DIMENSION_LABELS
+from member4.backend.member4_week1 import app
+from member4.backend.routes import documents, review as review_routes
+from member4.backend.routes.settings import AISettings, AISettingsFileError
+from member4.core.scoring import advisor
+from member4.core.scoring.evaluator import DIMENSION_LABELS
 
 
 @pytest.fixture

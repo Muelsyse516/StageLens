@@ -12,9 +12,11 @@
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="/">StageLens</a>
-      <nav class="review-nav" aria-label="验收页面">
-        <a class="docs-link" href="/week2">第 2 周验收</a>
+      <a class="brand" href="/">StageLens · 演练台</a>
+      <nav class="review-nav" aria-label="演练导航">
+        <a class="docs-link" href="/">再次练习</a>
+        <a class="docs-link" href="/week3">上传录像</a>
+        <a class="docs-link" href="/week2">采样评分</a>
         <a class="docs-link" href="/docs">API 文档</a>
         <button type="button" class="secondary" id="open-settings">AI 设置</button>
       </nav>
@@ -57,7 +59,7 @@
       </div>
       <details>
         <summary>查看或粘贴采样 JSON</summary>
-        <p class="hint">此处只导入行为采样。要上传简历 PDF，请前往<a href="/">简历与本地题单</a>。</p>
+        <p class="hint">此处只导入行为采样。要上传简历 PDF，请前往<a href="/documents">简历与本地题单</a>。</p>
         <label for="session-file">导入本地采样文件</label>
         <input id="session-file" type="file" accept=".json,application/json">
         <textarea id="report-data" rows="7" aria-label="复盘采样 JSON" spellcheck="false"></textarea>

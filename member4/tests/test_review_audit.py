@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
-from core.audio.speakers import classify, speaker_groups
-from core.audio.transcript import rerank
-from core.scoring.evaluator import ScoringSession, evaluate_session
+from member4.core.audio.speakers import classify, speaker_groups
+from member4.core.audio.transcript import rerank
+from member4.core.scoring.evaluator import ScoringSession, evaluate_session
 
 
 def score(turns):

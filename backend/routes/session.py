@@ -101,6 +101,11 @@ def init(
             422, "解析失败，请检查文件、页数和 Office 环境，或另存为 PDF 上传"
         ) from e
     s = Session(folder, mode, segments)
+    s.category = (
+        "defense"
+        if ppt
+        else {"tech": "technical", "grad": "postgraduate", "hr": "hr"}[interview_type]
+    )
     s.operations = RLock()
     s.base = len(segments)
     with gate:
@@ -150,7 +155,8 @@ def finish(sid: str):
                 s.mark()
             s.phase = "finishing"
             s.stop.set()
-        s.thread.join()
+        while s.thread.is_alive() and not s.media_closed.wait(0.1):
+            pass
         for i, interval in enumerate(s.timeline, 1):
             interval["segment_id"] = f"s{i}"
         rows = [
@@ -177,12 +183,73 @@ def finish(sid: str):
             "warnings": sorted(s.warnings),
             "notice": notice,
         }
+        save_review(s, report)
         (s.folder / "report.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2), encoding="utf8"
         )
         s.report = report
         s.phase = "finished"
         return report
+
+
+def save_review(s, report):
+    """保留每次作答的时间区间，包括返回同一题的情况。"""
+    segments = []
+    for interval in s.timeline:
+        seg = s.segments[interval["segment_index"]]
+        if interval["end"] <= interval["start"]:
+            continue
+        segments.append(
+            {
+                "id": interval["segment_id"],
+                "index": seg.index + 1,
+                "kind": "slide" if s.mode == "presentation" else "question",
+                "title": f"{seg.label} · {seg.text[:160]}",
+                "page_image_url": seg.image_url,
+                "start_s": interval["start"],
+                "end_s": interval["end"],
+            }
+        )
+    duration = s.timeline[-1]["end"]
+    payload = {
+        "session": {
+            "mode": s.mode,
+            "category": s.category,
+            "segments": segments,
+            "samples": s.samples,
+            "sample_period_s": 0.1,
+        },
+        "events": [
+            {
+                "time_s": min(event["timestamp"], duration),
+                "label": event["message"],
+                "snapshot_url": event["image_url"],
+            }
+            for event in s.events
+        ],
+        "recording_duration_s": duration,
+        "video_url": report["video_url"],
+        "warnings": report["warnings"],
+        "rows": report["segments"],
+    }
+    temp = s.folder / "review.tmp"
+    temp.write_text(
+        json.dumps(payload, ensure_ascii=False, allow_nan=False), encoding="utf8"
+    )
+    temp.replace(s.folder / "review.json")
+    s.samples.clear()
+
+
+@router.get("/api/session/{sid}/review")
+def saved_review(sid: str):
+    if not re.fullmatch("[0-9a-f]{32}", sid):
+        raise HTTPException(404, "无效的练习编号")
+    path = DATA / sid / "review.json"
+    if not path.is_file():
+        raise HTTPException(404, "复盘数据不存在或尚未生成")
+    return FileResponse(
+        path, media_type="application/json", headers={"Cache-Control": "no-store"}
+    )
 
 
 @router.get("/api/session/{sid}/export")
@@ -231,7 +298,12 @@ def media(sid: str, name: str):
 def current():
     with gate:
         return next(
-            (s for s in sessions.values() if s.thread and s.thread.is_alive()), None
+            (
+                s
+                for s in sessions.values()
+                if s.thread and s.thread.is_alive() and not s.media_closed.is_set()
+            ),
+            None,
         )
 
 

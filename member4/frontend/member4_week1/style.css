@@ -3,7 +3,7 @@
   font-family: system-ui, "Microsoft YaHei", sans-serif;
   color: #14243a;
   background: #f3f6fa;
-  --accent: #1648b1;
+  --accent: #305cea;
   --line: #d7e0eb;
   --muted: #465c75;
 }
@@ -15,7 +15,9 @@ body { margin: 0; }
 .topbar { border-bottom: 1px solid var(--line); background: #fff; }
 .topbar-inner { min-height: 62px; display: flex; align-items: center; justify-content: space-between; }
 .brand { color: inherit; font-weight: 750; font-size: 1.2rem; text-decoration: none; }
-.docs-link { color: var(--accent); font-size: .9rem; text-underline-offset: .2em; }
+.docs-link { color: var(--accent); font-size: .9rem; text-decoration: none; }
+.topbar-inner { flex-wrap: wrap; gap: 12px; padding-block: 12px; }
+.topbar nav { flex-wrap: wrap; gap: 18px; }
 main { padding-block: 28px 50px; }
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(1.55rem, 4vw, 2.1rem); line-height: 1.25; letter-spacing: .01em; }

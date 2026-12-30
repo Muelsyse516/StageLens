@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw
 import pymupdf
 import pytest
 
-from backend.member4_week1 import app
-from core.documents import ocr
+from member4.backend.member4_week1 import app
+from member4.core.documents import ocr
 
 
 @pytest.fixture

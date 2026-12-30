@@ -7,9 +7,9 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from backend.routes.documents import local_upload, parse_resume
-from backend.routes.review import create_questions
-from core.documents.parser import DocumentParseError, iter_courseware
+from member4.backend.routes.documents import local_upload, parse_resume
+from member4.backend.routes.review import create_questions
+from member4.core.documents.parser import DocumentParseError, iter_courseware
 
 
 _RUNTIME = Path(__file__).resolve().parents[2] / ".stagecoach"

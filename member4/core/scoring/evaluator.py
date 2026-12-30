@@ -8,8 +8,8 @@ from urllib.parse import unquote, urlsplit
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from core.scoring.question_bank import CustomQuestions, custom_question_set
-from core.scoring.recording import AudioSummary, RecordingInput, Touch
+from member4.core.scoring.question_bank import CustomQuestions, custom_question_set
+from member4.core.scoring.recording import AudioSummary, RecordingInput, Touch
 
 
 class SessionMode(str, Enum):
@@ -526,7 +526,7 @@ def _score_segment(segment: Segment, observations: _Observations, audio: AudioSu
 
 def evaluate_session(session: ScoringSession) -> SessionScore:
     """将采样窗口与分段求交，并按有效时长汇总每段及整场评分。"""
-    from core.scoring import rubric
+    from member4.core.scoring import rubric
     period = session.sample_period_s
     profile = "presentation" if session.mode == SessionMode.PRESENTATION or any(
         s.split_method=="defense" for s in session.segments) else "interview"

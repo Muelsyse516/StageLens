@@ -10,7 +10,7 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError, DefaultH
 from pydantic import BaseModel, Field, OnErrorOmit, StringConstraints, ValidationError, model_validator
 from typing import Annotated
 
-from core.scoring.evaluator import (
+from member4.core.scoring.evaluator import (
     DIMENSION_LABELS,
     MIN_COVERAGE,
     PAUSE_NOTICE_S,
@@ -19,8 +19,8 @@ from core.scoring.evaluator import (
     SessionScore,
     TimeRange,
 )
-from core.scoring.question_bank import Question, QuestionCategory, build_question_set
-from core.scoring.recording import TOUCH_NAMES
+from member4.core.scoring.question_bank import Question, QuestionCategory, build_question_set
+from member4.core.scoring.recording import TOUCH_NAMES
 
 
 class Diagnostic(BaseModel):

@@ -5,9 +5,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
 
-from backend.routes.documents import local_upload, _RUNTIME, _cached_page
-from backend.routes.review import ReportRequest, capture_key, create_report
-from core.video_review import analyze_recording
+from member4.backend.routes.documents import local_upload, _RUNTIME, _cached_page
+from member4.backend.routes.review import ReportRequest, capture_key, create_report
+from member4.core.video_review import analyze_recording
 
 router = APIRouter(prefix="/api/reports/video", tags=["录像分析"])
 _busy = Lock()
@@ -57,7 +57,7 @@ def align_courseware(payload, preview_id):
     import base64
     import numpy as np
     import cv2
-    from core.vision.projection import page_vector, match_page
+    from member4.core.vision.projection import page_vector, match_page
     parts = [s for s in payload.session.segments if s.split_method == "projection"]
     if not parts:
         return "未识别到稳定投影区域，未关联课件页。"

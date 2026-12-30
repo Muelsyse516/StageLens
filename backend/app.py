@@ -1,13 +1,26 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.routes import session, settings
 from backend.schemas import ROOT
+from member4.backend.member4_week1 import app as review_app
 
-app = FastAPI(title="StageLens", version="1.0")
+
+@asynccontextmanager
+async def lifespan(app):
+    # Mounted applications do not receive lifespan events from Starlette.
+    async with review_app.router.lifespan_context(review_app):
+        yield
+        for s in list(session.sessions.values()):
+            s.stop.set()
+
+
+app = FastAPI(title="StageLens", version="1.0", lifespan=lifespan)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
@@ -30,10 +43,12 @@ async def invalid(request, exc):
 
 app.include_router(settings.router)
 app.include_router(session.router)
-if (ROOT / "frontend" / "index.html").exists():
-    app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True))
-else:
 
-    @app.get("/")
-    def home():
-        return RedirectResponse("/docs")
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(ROOT / "frontend" / "index.html")
+
+
+app.mount("/studio", StaticFiles(directory=ROOT / "frontend"))
+app.mount("/", review_app)

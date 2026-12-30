@@ -21,11 +21,11 @@ from openai import APITimeoutError
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 
-from backend.routes import documents, settings
-from backend.routes import week1_preview
-from backend.member4_week1 import app as week1_app
-from core.documents.parser import DocumentParseError, SlidePreview, _SECTION, extract_resume, find_libreoffice, render_courseware
-from core.scoring.question_bank import QuestionCategory, build_question_set
+from member4.backend.routes import documents, settings
+from member4.backend.routes import week1_preview
+from member4.backend.member4_week1 import app as week1_app
+from member4.core.documents.parser import DocumentParseError, SlidePreview, _SECTION, extract_resume, find_libreoffice, render_courseware
+from member4.core.scoring.question_bank import QuestionCategory, build_question_set
 
 
 def test_pdf_page_order_and_resume_keywords(tmp_path):

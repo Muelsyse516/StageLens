@@ -5,11 +5,11 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.member4_week1 import app
-from core import video_review
-from core.audio import transcript
-from core.scoring.content import feedback, split_video
-from core.vision.video_face import iris_direction
+from member4.backend.member4_week1 import app
+from member4.core import video_review
+from member4.core.audio import transcript
+from member4.core.scoring.content import feedback, split_video
+from member4.core.vision.video_face import iris_direction
 
 
 def test_two_prompts_and_continuation():

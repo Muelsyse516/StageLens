@@ -1,8 +1,8 @@
 import numpy as np
 
-from backend.routes.review import ReportRequest, create_report
-from core.scoring.lecture import blocks, is_commentary
-from core.vision.projection import transitions
+from member4.backend.routes.review import ReportRequest, create_report
+from member4.core.scoring.lecture import blocks, is_commentary
+from member4.core.vision.projection import transitions
 
 
 def test_teacher_guidance_excluded_from_score_and_coverage():

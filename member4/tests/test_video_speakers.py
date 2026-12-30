@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from core.audio.speakers import classify
-from core.audio.transcript import voice_boundaries
-from core.scoring.evaluator import ScoringSession, evaluate_session
+from member4.core.audio.speakers import classify
+from member4.core.audio.transcript import voice_boundaries
+from member4.core.scoring.evaluator import ScoringSession, evaluate_session
 
 
 def test_single_speaker_and_dialogue():
@@ -15,9 +15,9 @@ def test_single_speaker_and_dialogue():
 def test_short_turn_change(monkeypatch):
     mask = np.ones(40000, dtype=bool)
     mask[16000:20800] = False
-    monkeypatch.setattr("core.audio.speakers.embeddings", lambda *_: np.eye(2))
+    monkeypatch.setattr("member4.core.audio.speakers.embeddings", lambda *_: np.eye(2))
     assert voice_boundaries(mask, mask) == [(0, 16000), (20800, 40000)]
-    monkeypatch.setattr("core.audio.speakers.embeddings", lambda *_: np.ones((2, 1)))
+    monkeypatch.setattr("member4.core.audio.speakers.embeddings", lambda *_: np.ones((2, 1)))
     assert voice_boundaries(mask, mask) == [(0, 40000)]
 
 

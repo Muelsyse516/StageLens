@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from concurrent.futures import Future
 from threading import Event, RLock, Thread
 from time import monotonic
 
@@ -54,6 +55,7 @@ class Session:
         self.phase = "ready"
         self.lock = RLock()
         self.stop = Event()
+        self.media_closed = Event()
         self.thread = self.report = self.preview = self.overlay = None
         self.index = 0
         self.target = 300
@@ -70,6 +72,8 @@ class Session:
         self.monitor = Rhythm()
         self.calibration = None
         self.pending_snapshot = None
+        self.samples = []
+        self.last_seen = self.last_heard = -1.0
 
     def elapsed(self):
         return monotonic() - self.started if self.phase == "running" else 0
@@ -92,6 +96,7 @@ class Session:
                 ):
                     raise ValueError("分段无效")
                 self.mark()
+                self.last_seen = self.last_heard = -1.0
                 self.index = c.segment_index
                 self.timeline.append(
                     {"start": self.timeline[-1]["end"], "segment_index": self.index}
@@ -105,7 +110,7 @@ class Session:
                 self.phase = "calibrating"
                 self.calibration = {"status": "collecting", "progress": 0}
                 # 模型最多采样六秒。额外留出设备启动时间，避免设备离线时一直等待。
-                self.until = monotonic() + 10
+                self.until = monotonic() + (45 if self.thread is None else 10)
             else:
                 self.started = monotonic()
                 self.phase = "running"
@@ -169,11 +174,38 @@ class Session:
             if self.phase in ("calibrating", "ready"):
                 self.monitor.feed(data, 16000)
                 return
-            if self.phase == "running" and self.stats[self.index].audio.feed(
-                data, 16000
-            ):
+            if self.phase != "running":
+                return
+            paused = self.stats[self.index].audio.feed(data, 16000)
+            self.last_heard = self.elapsed()
+            self.sample_review()
+            if paused:
                 self.event("停顿达到1.25秒")
                 self.pending_snapshot = len(self.events) - 1
+
+    def sample_review(self):
+        """在采集线程和音频回调共享的锁内按约 10 Hz 记录，设备断流后保留缺测。"""
+        t = self.elapsed()
+        if self.samples and t - self.samples[-1]["timestamp_s"] < 0.085:
+            return
+        m = self.metrics if t - self.last_seen < 0.25 else {}
+        gaze = m.get("gaze_state")
+        tilt = m.get("posture_tilt_deg")
+        voice = self.stats[self.index].audio.analyzer.snapshot()
+        self.samples.append(
+            {
+                "timestamp_s": t,
+                "gaze_away": gaze == "looking_away" if gaze else None,
+                "reading_down": gaze == "looking_down" if gaze else None,
+                "facial_tension": m.get("tension_score"),
+                "smile_affinity": m.get("smile_score"),
+                "posture_unstable": abs(tilt) > 10 if tilt is not None else None,
+                "fidgeting": m.get("face_touch_detected") if tilt is not None else None,
+                "speaking": voice.speaking
+                if voice.duration_sec and t - self.last_heard < 0.25
+                else None,
+            }
+        )
 
     def observe(self, result, frame):
         self.face, self.body = result.get("face"), result.get("body")
@@ -186,6 +218,8 @@ class Session:
             return
         if self.phase != "running":
             return
+        self.last_seen = self.elapsed()
+        self.sample_review()
         flags = set()
         if result.get("basic"):
             if result.get("missing"):
@@ -220,21 +254,33 @@ class Session:
         mic = cam = writer = tracker = None
         written = 0
         try:
-            try:
-                from backend.tracker import Tracker
+            pending = Future()
+            self.warnings.add("视觉模型加载中")
 
-                tracker = Tracker()
-            except (ModuleNotFoundError, FileNotFoundError):
+            def load_tracker():
+                tracker = None
                 try:
-                    tracker = FacePreview()
-                    self.warnings.add("仅支持基础正脸检测，视觉评分留空")
-                except (AttributeError, OSError, ValueError, cv2.error):
-                    self.warnings.add("正脸检测不可用，视觉评分留空")
-            except Exception as exc:  # noqa: BLE001 - isolate optional provider failures
-                logging.getLogger(__name__).warning(
-                    "组件调用失败 %s", type(exc).__name__
-                )
-                self.warnings.add("视觉模块未接入，视觉指标留空")
+                    from backend.tracker import Tracker
+
+                    tracker = Tracker()
+                except (ModuleNotFoundError, FileNotFoundError):
+                    try:
+                        tracker = FacePreview()
+                        self.warnings.add("仅支持基础正脸检测，视觉评分留空")
+                    except (AttributeError, OSError, ValueError, cv2.error):
+                        self.warnings.add("正脸检测不可用，视觉评分留空")
+                except Exception as exc:  # noqa: BLE001 - isolate optional provider failures
+                    logging.getLogger(__name__).warning(
+                        "组件调用失败 %s", type(exc).__name__
+                    )
+                    self.warnings.add("视觉模块未接入，视觉指标留空")
+                with self.lock:
+                    self.warnings.discard("视觉模型加载中")
+                    if self.phase == "calibrating":
+                        self.until = monotonic() + 10
+                pending.set_result(tracker)
+
+            Thread(target=load_tracker, daemon=True).start()
             try:
                 import sounddevice as sd
 
@@ -256,6 +302,9 @@ class Session:
                 ok, frame = cam.read()
                 if not ok:
                     self.warnings.add("摄像头不可用")
+                    with self.lock:
+                        if self.phase == "calibrating":
+                            self.fail_calibration()
                     self.preview = self.overlay = None
                     break
                 with self.lock:
@@ -268,15 +317,17 @@ class Session:
                     )
                     self.events[snapshot]["image_url"] = f"/media/{self.id}/{name}"
                 overlay = frame
-                calibrating = self.phase == "calibrating"
+                phase, turn = self.phase, len(self.timeline)
+                calibrating = phase == "calibrating"
+                if pending is not None and pending.done():
+                    tracker = pending.result()
+                    pending = None
                 if tracker:
                     try:
-                        result = tracker.process(
-                            frame.copy(), calibrating=calibrating
-                        )
+                        result = tracker.process(frame.copy(), calibrating=calibrating)
                         overlay = result.get("overlay", frame)
                         with self.lock:
-                            if calibrating == (self.phase == "calibrating"):
+                            if phase == self.phase and turn == len(self.timeline):
                                 if calibrating and not result.get("calibration"):
                                     self.fail_calibration()
                                 else:
@@ -289,7 +340,7 @@ class Session:
                         if hasattr(tracker, "close"):
                             tracker.close()
                         tracker = None
-                if not tracker and calibrating:
+                if pending is None and not tracker and calibrating:
                     with self.lock:
                         if self.phase == "calibrating":
                             self.fail_calibration()
@@ -331,5 +382,11 @@ class Session:
                 cam.release()
             if mic is not None:
                 mic.close()
+            # MediaPipe may drain its worker threads long after the MP4 is finalized.
+            self.media_closed.set()
+            if pending is not None:
+                pending.add_done_callback(
+                    lambda f: getattr(f.result(), "close", lambda: None)()
+                )
             if tracker and hasattr(tracker, "close"):
                 tracker.close()

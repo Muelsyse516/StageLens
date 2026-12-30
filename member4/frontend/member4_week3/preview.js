@@ -37,10 +37,11 @@ function setOrigin(type, name, duration) {
 }
 function updateOrigin() {
   originLabel.dataset.type = sourceType;
-  const labels = {sample:"合成样例", video:"本机录像分析", manual:"导入或编辑的采样"};
+  const labels = {live:"实时演练", sample:"合成样例", video:"本机录像分析", manual:"导入或编辑的采样"};
   const lines = [labels[sourceType] || "未载入采样", sourceName];
   if (expectedDuration) lines.push(`采样时长 ${expectedDuration.toFixed(1)} 秒`);
-  if (recording.files.length && video.error) lines.push("浏览器无法播放，可查看分析结果");
+  if (sourceType === "live") lines.push(get("playback-status").textContent);
+  else if (recording.files.length && video.error) lines.push("浏览器无法播放，可查看分析结果");
   else if (recording.files.length && Number.isFinite(video.duration)) {
     lines.push(`录像 ${video.duration.toFixed(1)} 秒`);
     if (expectedDuration) lines.push(Math.abs(video.duration-expectedDuration) > 1
@@ -501,3 +502,36 @@ status.textContent = overrideQuestions.checked
   ? "面试题单已载入。样例仅演示前两题。外部分享默认关闭，请先核对并脱敏关键词。"
   : "请选择录像开始自动分析，或使用下方样例体验。";
 refreshControls();
+
+const params = new URLSearchParams(location.search);
+const liveId = params.get("session");
+if (liveId || params.has("demo")) {
+  document.body.classList.add("from-studio");
+  if (liveId) {
+    run(async () => {
+      if (!/^[a-f0-9]{32}$/.test(liveId)) throw Error("无效的练习编号");
+      const data = await fetchJSON("/api/session/" + liveId + "/review");
+      reportData.value = JSON.stringify(data);
+      setRecording(data.video_url, data.video_url ? "本次演练 · 无声录像" : "未采集到录像");
+      get("playback-status").textContent = data.video_url ? "本次录像不含声音" : "本次练习未采集到录像";
+      setOrigin("live", data.session.mode === "interview" ? "模拟面试" : "汇报答辩", durationOf(data));
+      const summary = await generate(false);
+      const notes = document.createElement("section");
+      notes.className = "card";
+      const title = document.createElement("h2");
+      title.textContent = "时间与发声";
+      notes.append(title);
+      for (const row of data.rows) {
+        const line = document.createElement("p");
+        line.textContent = row.advice + (row.speech_ratio == null ? "" :
+          " 发声占比 " + Math.round(100 * row.speech_ratio) + "% · 长停顿 " + row.long_pause_count + " 次");
+        notes.append(line);
+      }
+      get("report-results").append(notes);
+      return [summary, ...data.warnings].join(" · ");
+    }, "正在生成本次演练的复盘…");
+  } else {
+    scene.value = "technical";
+    demo();
+  }
+}

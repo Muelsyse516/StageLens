@@ -17,8 +17,8 @@ from fastapi import APIRouter, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from core.documents.ocr import IMAGE_SUFFIXES
-from core.documents.parser import DocumentParseError, ResumeDocument, analyze_resume_text, extract_resume, iter_courseware
+from member4.core.documents.ocr import IMAGE_SUFFIXES
+from member4.core.documents.parser import DocumentParseError, ResumeDocument, analyze_resume_text, extract_resume, iter_courseware
 
 
 _RUNTIME = Path(__file__).resolve().parents[2] / ".stagecoach"

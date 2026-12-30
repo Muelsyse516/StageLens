@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from core.audio.prosody import measure_voice
-from core.scoring.evaluator import ScoringSession, evaluate_session
-from core.scoring.rubric import WEIGHTS, weighted
+from member4.core.audio.prosody import measure_voice
+from member4.core.scoring.evaluator import ScoringSession, evaluate_session
+from member4.core.scoring.rubric import WEIGHTS, weighted
 
 
 def example(**changes):

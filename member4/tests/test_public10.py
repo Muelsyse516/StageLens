@@ -1,9 +1,9 @@
 import numpy as np
-from core.audio import transcript, speakers
-from core.audio.video_voice import RATE
-from core.scoring.evaluator import ScoringSession, evaluate_session, calibrated_rhythm
-from core.vision.projection import broad_change
-from core.vision.video_face import reliable_eyes
+from member4.core.audio import transcript, speakers
+from member4.core.audio.video_voice import RATE
+from member4.core.scoring.evaluator import ScoringSession, evaluate_session, calibrated_rhythm
+from member4.core.vision.projection import broad_change
+from member4.core.vision.video_face import reliable_eyes
 
 
 def test_partial_video_retains_axes():
@@ -63,8 +63,8 @@ def test_optional_page_alignment_and_duplicate_rejection(monkeypatch, tmp_path):
     import cv2
     import base64
     from uuid import uuid4
-    from backend.routes import video
-    from core.vision.projection import match_page, page_vector
+    from member4.backend.routes import video
+    from member4.core.vision.projection import match_page, page_vector
     page = np.full((180,320),240,np.uint8)
     cv2.putText(page,"Lecture 10",(20,76),cv2.FONT_HERSHEY_SIMPLEX,1,0,3)
     path = tmp_path / "1.png"

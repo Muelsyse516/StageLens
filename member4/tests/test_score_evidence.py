@@ -1,8 +1,8 @@
 import numpy as np
 
-from core.audio.speakers import speaker_groups
-from core.audio.transcript import rerank
-from core.scoring.evaluator import ScoringSession, evaluate_session
+from member4.core.audio.speakers import speaker_groups
+from member4.core.audio.transcript import rerank
+from member4.core.scoring.evaluator import ScoringSession, evaluate_session
 
 
 def test_clusters_repeat_speakers_without_extra_short_ids():

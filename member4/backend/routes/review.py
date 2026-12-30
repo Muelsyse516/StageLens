@@ -8,13 +8,13 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from backend.routes.documents import resolve_courseware_image
-from backend.routes.settings import AISettingsFileError, settings_store
-from core.scoring.advisor import AdviceReport, Advisor, AdvisorUnavailable, ExternalReviewContext, LocalRuleAdvisor, OpenAIAdvisor
-from core.scoring.evaluator import DIMENSION_LABELS, Dimension, ScoringSession, SessionScore, evaluate_session
-from core.scoring.exporter import Jpeg, ReportSnapshot, TimelineEvent, export_html, export_markdown
-from core.scoring.recording import TOUCH_NAMES
-from core.scoring.question_bank import CustomQuestions, Question, QuestionCategory, build_question_set, custom_question_set
+from member4.backend.routes.documents import resolve_courseware_image
+from member4.backend.routes.settings import AISettingsFileError, settings_store
+from member4.core.scoring.advisor import AdviceReport, Advisor, AdvisorUnavailable, ExternalReviewContext, LocalRuleAdvisor, OpenAIAdvisor
+from member4.core.scoring.evaluator import DIMENSION_LABELS, Dimension, ScoringSession, SessionScore, evaluate_session
+from member4.core.scoring.exporter import Jpeg, ReportSnapshot, TimelineEvent, export_html, export_markdown
+from member4.core.scoring.recording import TOUCH_NAMES
+from member4.core.scoring.question_bank import CustomQuestions, Question, QuestionCategory, build_question_set, custom_question_set
 
 
 class ReviewRequest(ScoringSession):

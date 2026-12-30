@@ -4,7 +4,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from statistics import median
 
-from core.scoring.recording import Face
+from member4.core.scoring.recording import Face
 
 
 @dataclass(frozen=True)
@@ -92,7 +92,9 @@ def calibrate_gaze(frames, anchors):
 
 def create_detector():
     import mediapipe as mp
-    task = Path(__file__).resolve().parents[2] / "models/face_landmarker.task"
+    task = Path(__file__).resolve().parents[3] / "assets/models/face_landmarker.task"
+    if not task.exists():
+        task = Path(__file__).resolve().parents[2] / "models/face_landmarker.task"
     vision = mp.tasks.vision
     return vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(
         base_options=mp.tasks.BaseOptions(model_asset_buffer=task.read_bytes()),

@@ -10,8 +10,8 @@ from urllib.parse import quote, urljoin
 
 from pydantic import BaseModel, Field, model_validator
 
-from core.scoring.advisor import AdviceReport
-from core.scoring.evaluator import DIMENSION_LABELS, Dimension, Identifier, LocalImageURL, Seconds, Segment, SegmentKind, SessionMode, SessionScore
+from member4.core.scoring.advisor import AdviceReport
+from member4.core.scoring.evaluator import DIMENSION_LABELS, Dimension, Identifier, LocalImageURL, Seconds, Segment, SegmentKind, SessionMode, SessionScore
 
 
 Jpeg = Annotated[str, Field(pattern=r"^/9j/[A-Za-z0-9+/]*={0,2}$", max_length=180000)]

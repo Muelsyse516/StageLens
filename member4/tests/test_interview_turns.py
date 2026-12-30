@@ -1,15 +1,15 @@
 import numpy as np
 
-from core.audio.speakers import same_voice_probability
-from core.audio.transcript import split_continuous_turns
-from core.scoring.content import feedback, split_video
-from core.video_review import active_picture
+from member4.core.audio.speakers import same_voice_probability
+from member4.core.audio.transcript import split_continuous_turns
+from member4.core.scoring.content import feedback, split_video
+from member4.core.video_review import active_picture
 
 
 def test_split_without_silence(monkeypatch):
     def fake_vectors(track, probes):
         return np.array([[1., 0.] if a < 2.4 else [0., 1.] for a, b, text in probes])
-    monkeypatch.setattr("core.audio.speakers.embeddings", fake_vectors)
+    monkeypatch.setattr("member4.core.audio.speakers.embeddings", fake_vectors)
     result = split_continuous_turns(np.ones(96000), [(0, 96000)])
     assert len(result) == 2
     assert result[0][1] == result[1][0]

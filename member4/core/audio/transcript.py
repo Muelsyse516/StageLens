@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 import numpy as np
-from core.audio.video_voice import RATE, normalize
+from member4.core.audio.video_voice import RATE, normalize
 
 MODEL = Path(__file__).resolve().parents[2]/"models/paraformer"
 
@@ -27,7 +27,7 @@ def speech_ranges(mask, gap=.46):
 
 def split_continuous_turns(track, ranges):
     """对长句首尾做声音比对，只有两侧稳定分离才在低能量处切开。"""
-    from core.audio.speakers import embeddings, same_voice_probability
+    from member4.core.audio.speakers import embeddings, same_voice_probability
 
     long_ranges = [(a, b) for a, b in ranges if b - a >= 4 * RATE]
     if not long_ranges:
@@ -66,7 +66,7 @@ def split_continuous_turns(track, ranges):
 
 def join_same_speaker(track, ranges):
     """短语间隔略长时，只有声音一致且整句长度可控才合并。"""
-    from core.audio.speakers import embeddings, meeting_probability
+    from member4.core.audio.speakers import embeddings, meeting_probability
     probes = []
     for (a, b), (c, d) in zip(ranges, ranges[1:]):
         if .46 * RATE < c-b <= .8 * RATE and min(b-a, d-c) >= .8 * RATE and d-a <= 6*RATE:
@@ -88,7 +88,7 @@ def join_same_speaker(track, ranges):
 
 def voice_boundaries(track, mask):
     """在短间隔两侧声音差异明显时提前断句，同一人连续说话保留上下文。"""
-    from core.audio.speakers import embeddings
+    from member4.core.audio.speakers import embeddings
     ranges = list(speech_ranges(mask))
     try:
         ranges = join_same_speaker(track, split_continuous_turns(track, ranges))
@@ -96,7 +96,7 @@ def voice_boundaries(track, mask):
         return ranges
     probes = []
     gaps = []
-    from core.audio.speakers import short_turn_probability
+    from member4.core.audio.speakers import short_turn_probability
     fine = list(speech_ranges(mask, .15))
     for (a, b), (c, d) in zip(fine, fine[1:]):
         # 极短间隙需双侧足够长，降低单词被截断的风险。

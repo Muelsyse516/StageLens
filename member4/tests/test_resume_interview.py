@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 import pymupdf
 import pytest
 
-from backend.member4_week1 import app
-from backend.routes import review
-from backend.routes.settings import AISettings
-from core.scoring import advisor
+from member4.backend.member4_week1 import app
+from member4.backend.routes import review
+from member4.backend.routes.settings import AISettings
+from member4.core.scoring import advisor
 
 
 @pytest.fixture

@@ -37,7 +37,7 @@ export function mountAISettings(container) {
     </fieldset>
     <p data-settings-status class="status" role="status"></p>
   </form>`;
-  const endpoint = "/api/settings/ai";
+  const endpoint = "/review/api/settings/ai";
   const form = container.querySelector("form");
   const fields = form.querySelector("fieldset");
   const status = form.querySelector("[data-settings-status]");

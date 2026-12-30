@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from backend.routes.review import ReviewRequest, review_session
-from core.scoring.evaluator import BehaviorSample, Segment, SegmentKind, SessionMode
+from member4.backend.routes.review import ReviewRequest, review_session
+from member4.core.scoring.evaluator import BehaviorSample, Segment, SegmentKind, SessionMode
 
 router = APIRouter(prefix="/api/week2", tags=["第 2 周验收"])
 router.add_api_route("/evaluate", review_session, methods=["POST"], summary="计算五维评分和本地诊断")

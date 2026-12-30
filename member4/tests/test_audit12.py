@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from core.audio.lip_sync import evidence, annotate
+from member4.core.audio.lip_sync import evidence, annotate
 from types import SimpleNamespace as NS
 
 

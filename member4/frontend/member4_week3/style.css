@@ -46,3 +46,6 @@ dialog::backdrop { background: #10254090; }
 @media (max-width: 850px) {
   .report-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.from-studio .control-card :is(h2, #recording-options, .scenario-field, #load-demo, details) { display: none; }
+.from-studio .control-card { padding: 15px 20px; }
+.from-studio .control-card .bar-actions { margin-top: 8px; }

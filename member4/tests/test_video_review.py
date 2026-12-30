@@ -7,12 +7,12 @@ from fastapi.testclient import TestClient
 import numpy as np
 import pytest
 
-from backend.member4_week1 import app
-from backend.routes import video
-from core.audio.video_voice import speech_mask, read_track, RATE
-from core.scoring.recording import Body, Frame
-from core.vision.video_face import smooth_contacts, confirm_contact
-from core.vision.video_face import FaceAnchor
+from member4.backend.member4_week1 import app
+from member4.backend.routes import video
+from member4.core.audio.video_voice import speech_mask, read_track, RATE
+from member4.core.scoring.recording import Body, Frame
+from member4.core.vision.video_face import smooth_contacts, confirm_contact
+from member4.core.vision.video_face import FaceAnchor
 
 
 def test_no_speech():
@@ -64,7 +64,8 @@ def test_upload_invalid_and_cleanup(monkeypatch, tmp_path):
 
 
 def test_no_audio():
-    assert read_track(str(Path("frontend/member4_week3/demo.webm")), 16) is None
+    demo = Path(__file__).resolve().parents[1] / "frontend/member4_week3/demo.webm"
+    assert read_track(str(demo), 16) is None
 
 
 def test_video_route(monkeypatch, tmp_path):
@@ -89,9 +90,9 @@ def test_video_route(monkeypatch, tmp_path):
 
 
 def test_pause_review_and_snapshot():
-    from backend.routes.review import ReportRequest, create_report, capture_key
-    from core.scoring.exporter import export_html
-    from core.scoring.evaluator import Dimension
+    from member4.backend.routes.review import ReportRequest, create_report, capture_key
+    from member4.core.scoring.exporter import export_html
+    from member4.core.scoring.evaluator import Dimension
     req = ReportRequest(session=dict(mode="interview",
         segments=[dict(id="a",kind="question",index=1,time_window=True,start_s=0,end_s=8)],
         samples=[dict(timestamp_s=i/10,speaking=i<20 or i>=60) for i in range(80)]))
@@ -110,8 +111,8 @@ def test_pause_review_and_snapshot():
 
 
 def test_camera_calibration_and_brief_glances():
-    from core.vision.video_face import VideoAnchor, calibrate_gaze
-    from core.scoring.recording import Face
+    from member4.core.vision.video_face import VideoAnchor, calibrate_gaze
+    from member4.core.scoring.recording import Face
     frames = [sample(i) for i in range(60)]
     for frame in frames:
         frame.face = Face(gaze_away=False, reading_down=False)
@@ -124,7 +125,7 @@ def test_camera_calibration_and_brief_glances():
 
 
 def test_contact_window_boundaries():
-    from core.vision.video_face import merge_confirmed
+    from member4.core.vision.video_face import merge_confirmed
     frames = [sample(i, "fist_rest" if i in (0,4,8) else None) for i in range(9)]
     frames[-1].segment_id = "next"
     merge_confirmed(frames)
@@ -133,7 +134,7 @@ def test_contact_window_boundaries():
 
 
 def test_low_session_coverage_excluded_but_segment_kept():
-    from core.scoring.evaluator import ScoringSession, Dimension, evaluate_session
+    from member4.core.scoring.evaluator import ScoringSession, Dimension, evaluate_session
     data = ScoringSession(mode="interview", sample_period_s=1,
         segments=[dict(id=str(i), kind="question", index=i+1, start_s=i*4, end_s=(i+1)*4)
                   for i in range(3)],
@@ -146,7 +147,7 @@ def test_low_session_coverage_excluded_but_segment_kept():
 
 
 def test_long_pause_needs_confirmation_for_exemption():
-    from backend.routes.review import ReportRequest, create_report
+    from member4.backend.routes.review import ReportRequest, create_report
     req = ReportRequest(session=dict(mode="interview", sample_period_s=1,
         segments=[dict(id="a",kind="question",index=1,time_window=True,start_s=0,end_s=12)],
         samples=[dict(timestamp_s=i,speaking=i<2 or i>=10) for i in range(12)]))

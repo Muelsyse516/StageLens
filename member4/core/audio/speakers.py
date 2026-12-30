@@ -4,8 +4,8 @@ import re
 
 import numpy as np
 
-from core.audio.video_voice import RATE, normalize
-from core.scoring.content import asks_question, _SWITCH
+from member4.core.audio.video_voice import RATE, normalize
+from member4.core.scoring.content import asks_question, _SWITCH
 
 MODEL = Path(__file__).resolve().parents[2] / "models/campplus.onnx"
 QUESTION = re.compile(r"请你|请您|请问|欢迎参加|开始作答|还有吗|下一项|老师提问|你怎么看|你如何|请介绍")

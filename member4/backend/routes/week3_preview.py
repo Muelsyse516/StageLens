@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from backend.routes.review import router as review_router
+from member4.backend.routes.review import router as review_router
 
 router = APIRouter(prefix="/api/week3")
 router.include_router(review_router)

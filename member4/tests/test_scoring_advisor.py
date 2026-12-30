@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from backend.member4_week1 import app
-from core.scoring.advisor import LocalRuleAdvisor
-from core.scoring.evaluator import BehaviorSample, Dimension, ScoringSession, Segment, evaluate_session
+from member4.backend.member4_week1 import app
+from member4.core.scoring.advisor import LocalRuleAdvisor
+from member4.core.scoring.evaluator import BehaviorSample, Dimension, ScoringSession, Segment, evaluate_session
 
 
 def _session(*, boundaries=((0, 4),), samples=()):
@@ -156,7 +156,7 @@ def test_invalid_timeline_inputs_are_rejected(broken):
 def test_workbench_scores_each_scene_and_returns_appropriate_questions(mode, kind, category):
     with TestClient(app) as client:
         page = client.get("/week2")
-        assert page.status_code == 200 and "成员四第 2 周验收" in page.text
+        assert page.status_code == 200 and "<title>StageLens 采样评分</title>" in page.text
         sample = client.get(f"/api/week2/sample/{mode}").json()
         sample["category"] = category
         response = client.post("/api/week2/evaluate", json=sample)

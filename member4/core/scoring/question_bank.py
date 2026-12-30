@@ -8,7 +8,7 @@ import unicodedata
 import re
 
 from pydantic import AfterValidator, Field, StringConstraints
-from core.documents.resume_profile import DOMAIN_TERMS
+from member4.core.documents.resume_profile import DOMAIN_TERMS
 
 
 class QuestionCategory(str, Enum):

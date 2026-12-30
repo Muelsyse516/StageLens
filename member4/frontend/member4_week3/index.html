@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StageLens 演练复盘</title>
+  <link rel="stylesheet" href="/week1/style.css">
+  <link rel="stylesheet" href="/review-assets/style.css?v=video3">
+  <script src="/vendor/echarts.min.js" defer></script>
+  <script type="module" src="/review-assets/preview.js?v=video13solo"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/">StageLens</a>
+      <nav class="review-nav" aria-label="验收页面">
+        <a class="docs-link" href="/week2">第 2 周验收</a>
+        <a class="docs-link" href="/docs">API 文档</a>
+        <button type="button" class="secondary" id="open-settings">AI 设置</button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>演练复盘</h1>
+    <p class="intro">查看逐页或逐题评分，跳转到录像中的关键片段。</p>
+    <section class="card control-card" aria-labelledby="report-controls">
+      <h2 id="report-controls">上传录像，自动复盘</h2>
+      <div id="recording-options">
+        <details>
+          <summary>关联原始课件（可选，先选课件再选录像）</summary>
+          <input id="video-slides" aria-label="原始课件" type="file" accept=".ppt,.pptx,.pdf">
+          <p class="hint">检测到教室投影时，按画面相似度尝试关联原始页。动画、遮挡或相似模板需人工核对。</p>
+        </details>
+        <label for="recording-file">选择本地录像</label>
+        <p class="hint">本机转写中文语音，按提问线索分段，未识别时按时间分段。报告和采样可能含个人信息、转写和截图，分享前请核对。支持 MP4、MOV、WebM、MKV，最多 1 GiB、30 分钟。</p>
+        <input id="recording-file" type="file" accept=".webm,.mp4,.mov,.mkv,.m4v">
+        <label class="checkbox"><input type="checkbox" id="play-only"> 仅关联现有采样回放，跳过自动分析</label>
+        <button id="clear-recording" type="button" class="secondary" hidden>移除本地录像</button>
+        <p id="recording-label" class="hint">录像仅在本机处理，完成后清理临时副本。</p>
+        <progress id="video-progress" max="100" hidden></progress>
+      </div>
+      <strong id="data-origin" aria-live="polite">未载入数据</strong>
+      <p id="report-status" class="status" role="status"></p>
+      <div class="bar-actions">
+        <div class="scenario-field">
+          <label for="scene">样例场景</label>
+          <select id="scene">
+            <option value="defense">PPT 汇报与答辩</option>
+            <option value="technical">技术面</option>
+            <option value="hr">HR 面</option>
+            <option value="postgraduate">保研复试</option>
+          </select>
+        </div>
+        <button type="button" class="secondary" id="load-demo">载入样例</button>
+        <button type="button" id="local-review" disabled>生成本地复盘</button>
+        <button type="button" class="secondary" id="external-review" disabled>补充 AI 建议</button>
+      </div>
+      <details>
+        <summary>查看或粘贴采样 JSON</summary>
+        <p class="hint">此处只导入行为采样。要上传简历 PDF，请前往<a href="/">简历与本地题单</a>。</p>
+        <label for="session-file">导入本地采样文件</label>
+        <input id="session-file" type="file" accept=".json,application/json">
+        <textarea id="report-data" rows="7" aria-label="复盘采样 JSON" spellcheck="false"></textarea>
+      </details>
+      <details id="manual-review-details">
+        <summary>编辑自填面试题单</summary>
+        <label class="checkbox"><input id="override-questions" type="checkbox"> 面试时使用下方题单覆盖采样中的题单</label>
+        <p class="hint">未勾选时使用采样中的题单。合成录像只有两段，最多演示前两题。</p>
+        <textarea id="review-custom-questions" rows="4" aria-label="面试题目" placeholder="每行一题，题号按行序对齐。"></textarea>
+      </details>
+      <details>
+        <summary>选择可发送给外部模型的主题</summary>
+        <div class="stack review-context">
+          <label class="checkbox"><input id="share-review-context" type="checkbox"> 允许随本次 AI 请求发送下列内容</label>
+          <label for="review-context-keywords">待确认关键词 <span class="hint">每行一项，发送前请删除个人信息</span></label>
+          <textarea id="review-context-keywords" rows="2" placeholder="例：RAG"></textarea>
+          <label for="review-context-topics">已脱敏主题 <span class="hint">每行一项</span></label>
+          <textarea id="review-context-topics" rows="2" placeholder="例：对比实验设计"></textarea>
+        </div>
+      </details>
+    </section>
+
+    <div id="report-results" class="report-results" hidden>
+      <section class="summary-bar" aria-label="整场评分和导出">
+        <div><span id="report-source"></span><strong id="report-total"></strong></div>
+        <div class="bar-actions">
+          <button type="button" class="secondary" data-export="html">导出 HTML</button>
+          <button type="button" class="secondary" data-export="md">导出 Markdown</button>
+          <button type="button" class="secondary" id="save-session" hidden>保存采样与标注</button>
+        </div>
+      </section>
+      <div class="report-grid score-grid">
+        <section class="card" aria-labelledby="radar-title">
+          <h2 id="radar-title">五维雷达</h2>
+          <p class="hint">分数反映已观测到的行为表现，不评价回答正确性。有效覆盖不足 50% 的维度不参与整场综合分。</p>
+          <div class="chart" id="radar-chart" role="img" aria-label="整场五维评分雷达图"></div>
+          <div id="axis-values" class="axis-values" aria-label="五维评分明细"></div>
+        </section>
+        <section class="card" aria-labelledby="bar-title">
+          <h2 id="bar-title">各段综合分</h2>
+          <div class="chart" id="segment-chart" role="img" aria-label="逐页或逐题综合分柱状图"></div>
+          <p class="hint">空缺表示当前分段没有可用评分。</p>
+        </section>
+      </div>
+      <div class="report-grid playback-grid">
+        <section class="card" aria-labelledby="video-title">
+          <h2 id="video-title">录像回放</h2>
+          <video id="recording" controls preload="metadata" playsinline></video>
+          <p id="playback-status" class="status" role="status"></p>
+        </section>
+        <section class="card" aria-labelledby="timeline-title">
+          <h2 id="timeline-title">事件时间轴</h2>
+          <p class="hint">点击事件回放。停顿类型为估计，可手动确认并自动重算本地评分。</p>
+          <ol id="timeline" class="timeline"></ol>
+        </section>
+      </div>
+      <section id="visual-references" class="card" aria-labelledby="references-title" hidden>
+        <h2 id="references-title">关联画面</h2>
+        <div class="reference-grid">
+          <figure id="slide-reference" hidden>
+            <img id="slide-reference-image" alt="当前分段对应的课件页">
+            <figcaption>对应课件页</figcaption>
+          </figure>
+          <figure id="snapshot-reference" hidden>
+            <img id="snapshot-reference-image" alt="当前事件的异常抓拍图">
+            <figcaption>事件抓拍</figcaption>
+          </figure>
+        </div>
+        <p id="reference-status" class="status" role="status"></p>
+      </section>
+      <div class="report-grid playback-grid">
+        <section class="card" aria-labelledby="diagnostics-title">
+          <h2 id="diagnostics-title">分段诊断与建议</h2>
+          <div id="review-advice"></div>
+        </section>
+        <section class="card" aria-labelledby="report-questions-title">
+          <h2 id="report-questions-title">本地追问题单</h2>
+          <ol id="report-questions" class="questions"></ol>
+          <div id="custom-review-section" class="question-group" hidden>
+            <h3>本次练习题单</h3>
+            <ol id="custom-review-list" class="questions"></ol>
+          </div>
+          <div id="external-question-section" class="question-group" hidden>
+            <h3>外部模型补充追问</h3>
+            <ol id="external-question-list" class="questions"></ol>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="transcript-dialog" aria-labelledby="transcript-heading">
+    <h2 id="transcript-heading">核对本段发言</h2>
+    <p class="hint">可删去旁白和个人信息。保存后重新生成本地建议，原片和时间边界不变。</p>
+    <form id="transcript-form">
+      <label id="subject-check" class="checkbox" hidden><input type="checkbox" id="subject-confirmed">我已回放核对，本段回答时画面中的评分对象是答辩人</label>
+      <details id="speaker-editor">
+        <summary>核对发言角色</summary>
+        <p class="hint" id="speaker-help"></p>
+        <div id="speaker-list"></div>
+      </details>
+      <label for="transcript-prompt">题干（没有提问时留空）</label>
+      <textarea id="transcript-prompt" rows="3" maxlength="2000"></textarea>
+      <label for="transcript-answer">回答或本段内容</label>
+      <textarea id="transcript-answer" rows="7" maxlength="100000"></textarea>
+      <details id="content-rating"><summary>内容人工评分（可选）</summary>
+        <p class="hint">各项填 0 至 100 的整数，五项填全或全部留空。仅供自评或教师评分，不计入行为分。</p>
+        <div id="rating-fields"></div>
+      </details>
+      <button type="submit">保存并更新本地复盘</button>
+      <button type="button" class="secondary" id="cancel-transcript">取消</button>
+    </form>
+  </dialog>
+
+  <dialog id="ai-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading">
+      <h2 id="settings-title">AI 设置</h2>
+      <form method="dialog"><button type="submit" class="secondary">关闭</button></form>
+    </div>
+    <p class="dialog-help">开启后可手动请求外部建议与追问。默认发送练习场景、分段序号和评分统计，可选择附加已脱敏的关键词和主题。</p>
+    <div id="week3-ai-settings"></div>
+  </dialog>
+</body>
+</html>

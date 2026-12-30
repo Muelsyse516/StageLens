@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StageLens 第 1 周验收</title>
+  <link rel="stylesheet" href="/week1/style.css">
+  <script type="module" src="/week1/preview.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="/">StageLens</a>
+      <nav class="row" aria-label="验收页面">
+        <a class="docs-link" href="/week2">第 2 周验收</a>
+        <a class="docs-link" href="/week3">第 3 周复盘</a>
+        <a class="docs-link" href="/docs">API 文档</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <h1>成员四第 1 周验收</h1>
+    <p class="intro">预览课件、用简历关键词组题，或检查 AI 服务配置。文件在本机处理。</p>
+    <div class="layout">
+      <section class="card courseware" aria-labelledby="course-heading">
+        <h2 id="course-heading">课件预览</h2>
+        <form id="course-form" class="upload-form">
+          <label for="course-file">课件文件 <span class="hint">PPT、PPTX 或 PDF</span></label>
+          <input id="course-file" name="file" type="file" accept=".ppt,.pptx,.pdf" required>
+          <button type="submit">生成预览</button>
+        </form>
+        <p id="course-status" class="status" role="status"></p>
+        <div class="preview">
+          <p id="course-empty">上传课件后，可按原页码翻页查看。</p>
+          <img id="course-image" alt="" hidden>
+        </div>
+        <nav id="course-nav" class="page-nav" aria-label="课件翻页" hidden>
+          <button id="prev-page" type="button" class="secondary">上一页</button>
+          <span id="page-count" aria-live="polite"></span>
+          <button id="next-page" type="button" class="secondary">下一页</button>
+        </nav>
+      </section>
+
+      <div class="side">
+        <section class="card" aria-labelledby="questions-heading">
+          <h2 id="questions-heading">简历与本地题单</h2>
+          <form id="resume-form" class="upload-form">
+            <label for="resume-file">简历文件 <span class="hint">可选 · PDF（含扫描件）、PNG、JPG、WebP、BMP、TIFF</span></label>
+            <input id="resume-file" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" required>
+            <button type="submit" class="secondary">提取关键词</button>
+            <span class="hint">最多 20 MiB、20 页。图片和扫描页自动在本机识别，请上传清晰、正向的文件。</span>
+          </form>
+          <p id="resume-status" class="status" role="status"></p>
+          <details id="profile-details" hidden open>
+            <summary>简历要点（本地识别，请核对）</summary>
+            <dl id="resume-profile"></dl>
+          </details>
+          <details id="resume-details" hidden>
+            <summary>查看与校对简历文字</summary>
+            <p id="resume-pages" class="hint"></p>
+            <textarea id="resume-text" aria-label="校对简历文字" rows="12" maxlength="100000" spellcheck="false"></textarea>
+            <button type="button" id="resume-reparse">用校对后的文字重新提取要点</button>
+          </details>
+          <form id="question-form" class="stack">
+            <label class="checkbox"><input id="use-custom-questions" type="checkbox"> 自填面试题单</label>
+            <div id="custom-question-fields" class="stack" hidden>
+              <label for="custom-question-input">面试题目 <span class="hint">每行一题</span></label>
+              <textarea id="custom-question-input" rows="4" placeholder="请介绍最有挑战的项目&#10;你如何定位项目中的性能问题？"></textarea>
+            </div>
+            <label for="keywords">组题关键词 <span class="hint">可增删，用逗号分隔。优先保留真实职责和成果。</span></label>
+            <textarea id="keywords" rows="2" placeholder="Python，PostgreSQL"></textarea>
+            <label for="category">练习场景</label>
+            <div class="row">
+              <select id="category">
+                <option value="technical">技术面</option>
+                <option value="hr">HR 面</option>
+                <option value="postgraduate">保研复试</option>
+                <option value="defense">课程答辩</option>
+              </select>
+              <button type="submit">生成题单</button>
+            </div>
+          </form>
+          <p id="question-status" class="status" role="status"></p>
+          <ol id="question-list" class="questions" hidden></ol>
+          <a id="review-custom-link" class="docs-link" href="/week3?from=questions" hidden>用这份题单进入面试复盘</a>
+        </section>
+
+        <section class="card" aria-labelledby="settings-heading">
+          <h2 id="settings-heading">AI 设置</h2>
+          <div id="week1-ai-settings"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

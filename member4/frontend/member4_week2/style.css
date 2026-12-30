@@ -1,0 +1,24 @@
+.review-actions { flex-wrap: wrap; align-items: end; }
+.example-select { width: min(100%, 260px); }
+.example-select label { display: block; margin-bottom: 6px; }
+#session-data { margin-top: 8px; font-family: ui-monospace, Consolas, monospace; }
+.review-results { display: grid; gap: 20px; margin-top: 20px; }
+.review-columns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+.score-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; }
+.score-total { color: #153d8b; font-weight: 700; margin-bottom: 12px; }
+.table-scroll { overflow: auto; }
+.table-scroll table { width: 100%; border-collapse: collapse; min-width: 700px; font-variant-numeric: tabular-nums; }
+.table-scroll th, .table-scroll td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+.table-scroll thead { background: #edf2f8; }
+.table-scroll td { white-space: nowrap; }
+.coverage { color: var(--muted); font-size: .77rem; margin-inline-start: 4px; }
+.score-hint { margin: 12px 0 0; }
+.segment-advice + .segment-advice { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.segment-advice h3 { margin: 0 0 8px; font-size: 1rem; }
+.segment-advice ul { padding-left: 1.25em; margin: 0; line-height: 1.55; }
+.segment-advice li + li { margin-top: 8px; }
+.segment-advice p { color: var(--muted); }
+
+@media (max-width: 800px) {
+  .review-columns { grid-template-columns: 1fr; }
+}

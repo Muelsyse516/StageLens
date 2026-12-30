@@ -1,0 +1,5 @@
+.stagecoach/
+models/
+*.onnx
+*.npz
+!frontend/member4_week3/demo.webm
